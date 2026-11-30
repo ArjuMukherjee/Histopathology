@@ -45,8 +45,11 @@ def total_loss(pred, target, mode="adaptive", bce_weight=0.5, dice_weight=0.5,
 
 
 def r1_penalty(d_out, real_in):
-    """R1 regularization: E[ ||grad_x D(x)||^2 ] on REAL samples. `real_in` must have requires_grad=True."""
-    grad, = torch.autograd.grad(outputs=d_out.sum(), inputs=real_in, create_graph=True)
+    """R1 regularization: E[ ||grad_x D(x)||^2 ] on REAL samples. `real_in` must have requires_grad=True.
+    D is a PatchGAN (B,1,h,w): reduce each sample's patch map to a scalar BEFORE differentiating. Summing all
+    patches inflated ||grad||^2 by ~1e5-1e6x, so R1 dominated and forced D to a constant (dead) output."""
+    d_scalar = d_out.reshape(d_out.shape[0], -1).mean(1).sum()
+    grad, = torch.autograd.grad(outputs=d_scalar, inputs=real_in, create_graph=True)
     return grad.pow(2).reshape(grad.shape[0], -1).sum(1).mean()
 
 
