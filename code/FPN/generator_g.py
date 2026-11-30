@@ -183,5 +183,6 @@ class CoModulatedGenerator(nn.Module):
         h = F.leaky_relu(self.mod6(h, style_s), 0.2)
 
         h = self.up6(h)                       # 128 -> 256
-        out_img = torch.tanh(self.to_rgb(h))  # Output range [-1, 1]
-        return out_img
+        # Linear RGB output (StyleGAN2). tanh created a dead zone: once D pushed G to the rails tanh' -> 0 and
+        # G could never recover. Consumers clamp to [-1, 1] where needed.
+        return self.to_rgb(h)
